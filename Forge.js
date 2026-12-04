@@ -2,7 +2,7 @@
 'use strict';
 
 /* ============================================================
-   COOKIE FORGE 4.0.0
+   COOKIE FORGE 4.1.0
    24-MODULE HOLOGRAPHIC CONTROL SYSTEM
    ============================================================ */
 
@@ -23,7 +23,7 @@ try {
 });
 
 const CF = window.CookieForge = {
-    version: '4.0.0',
+    version: '4.1.0',
     running: true,
     cleanup: [],
     state: {},
@@ -2280,166 +2280,104 @@ const nativeCookies =
 
 let spoof = null;
 let strip = null;
+let nativeVisibilityBefore = null;
 
 if (nativeCookies) {
-
-    spoof =
-        document.createElement('div');
-
-    spoof.id =
-        'CF4_SPOOF';
-
-    Object.assign(
-        spoof.style,
-        {
-            position:'fixed',
-            zIndex:'2147483638',
-            pointerEvents:'none',
-            whiteSpace:'nowrap',
-            transform:'translateX(-50%)',
-            color:'#fff',
-            textAlign:'center'
-        }
-    );
-
-    strip =
-        document.createElement('div');
-
-    strip.id =
-        'CF4_STRIP';
-
-    Object.assign(
-        strip.style,
-        {
-            position:'fixed',
-            zIndex:'2147483637',
-            pointerEvents:'none',
-            background:
-                'rgba(0,0,0,.4)'
-        }
-    );
-
-    document.body.append(
-        strip,
-        spoof
-    );
-
-    nativeCookies.style.setProperty(
-        'visibility',
-        'hidden',
-        'important'
-    );
-
+    nativeVisibilityBefore = {
+        value: nativeCookies.style.getPropertyValue('visibility'),
+        priority: nativeCookies.style.getPropertyPriority('visibility')
+    };
+    spoof = document.createElement('div');
+    spoof.id = 'CF4_SPOOF';
+    Object.assign(spoof.style, {
+        position: 'fixed', zIndex: '2147483638', pointerEvents: 'none',
+        whiteSpace: 'nowrap', transform: 'translateX(-50%)', color: '#fff',
+        textAlign: 'center', margin: '0', padding: '0', maxWidth: '90vw'
+    });
+    strip = document.createElement('div');
+    strip.id = 'CF4_STRIP';
+    Object.assign(strip.style, {
+        position: 'fixed', zIndex: '2147483637', pointerEvents: 'none',
+        background: 'rgba(0,0,0,.4)', margin: '0', padding: '0'
+    });
+    document.body.append(strip, spoof);
+    nativeCookies.style.setProperty('visibility', 'hidden', 'important');
     addCleanup(() => {
-
-        nativeCookies.style
-            .removeProperty(
-                'visibility'
-            );
-
-        spoof.remove();
-        strip.remove();
+        if (nativeVisibilityBefore.value) {
+            nativeCookies.style.setProperty('visibility', nativeVisibilityBefore.value, nativeVisibilityBefore.priority);
+        } else {
+            nativeCookies.style.removeProperty('visibility');
+        }
+        spoof?.remove();
+        strip?.remove();
     });
 }
 
 function formatHuge(value) {
-
-    if (
-        !Number.isFinite(value)
-    ) {
-        return '∞';
+    try {
+        if (window.ForgeBig) return window.ForgeBig.format(value, 6);
+    } catch (error) {
+        console.warn('[Cookie Forge] ForgeBig formatter fallback:', error);
     }
+    const number = typeof value === 'number' ? value : Number(value);
+    if (!Number.isFinite(number)) return number < 0 ? '-∞' : '∞';
+    if (Math.abs(number) < 1e6) return Math.floor(number).toLocaleString();
+    return number.toExponential(4);
+}
 
-    if (
-        Math.abs(value) < 1e6
-    ) {
-        return Math.floor(
-            value
-        ).toLocaleString();
-    }
-
-    return value.toExponential(4);
+function setFixedImportant(element, property, value) {
+    element.style.setProperty(property, String(value), 'important');
 }
 
 function syncSpoof() {
-
-    if (
-        !nativeCookies ||
-        !spoof ||
-        !strip
-    ) {
+    if (!nativeCookies || !spoof || !strip || !nativeCookies.isConnected) return;
+    const box = nativeCookies.getBoundingClientRect();
+    if (!box.width || !box.height) {
+        spoof.style.visibility = 'hidden';
+        strip.style.visibility = 'hidden';
         return;
     }
-
-    const node =
-        [...nativeCookies.childNodes]
-            .find(
-                n =>
-                    n.nodeType ===
-                    Node.TEXT_NODE &&
-                    n.textContent.trim()
-            );
-
-    if (!node)
-        return;
-
-    const range =
-        document.createRange();
-
-    range.selectNodeContents(
-        node
-    );
-
-    const text =
-        range.getBoundingClientRect();
-
-    const box =
-        nativeCookies
-            .getBoundingClientRect();
-
-    const cs =
-        getComputedStyle(
-            nativeCookies
-        );
-
-    spoof.textContent =
-        formatHuge(
-            Game.cookies
-        );
-
-    spoof.style.left =
-        `${
-            text.left +
-            text.width / 2
-        }px`;
-
-    spoof.style.top =
-        `${text.top}px`;
-
-    spoof.style.fontFamily =
-        cs.fontFamily;
-
-    spoof.style.fontSize =
-        cs.fontSize;
-
-    spoof.style.fontWeight =
-        cs.fontWeight;
-
-    spoof.style.lineHeight =
-        cs.lineHeight;
-
-    strip.style.left =
-        `${box.left}px`;
-
-    strip.style.top =
-        `${box.top}px`;
-
-    strip.style.width =
-        `${box.width}px`;
-
-    strip.style.height =
-        `${box.height}px`;
+    const cs = getComputedStyle(nativeCookies);
+    const walker = document.createTreeWalker(nativeCookies, NodeFilter.SHOW_TEXT);
+    let textRect = null;
+    let node;
+    while ((node = walker.nextNode())) {
+        if (!node.textContent.trim()) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const rect = range.getBoundingClientRect();
+        if (rect.width || rect.height) {
+            textRect = rect;
+            break;
+        }
+    }
+    const top = textRect?.height ? textRect.top : box.top;
+    const left = box.left + box.width / 2;
+    spoof.textContent = formatHuge(Game.cookies);
+    spoof.style.visibility = 'visible';
+    strip.style.visibility = 'visible';
+    for (const [property, value] of Object.entries({
+        left: `${left}px`, top: `${top}px`,
+        fontFamily: cs.fontFamily, fontSize: cs.fontSize,
+        fontWeight: cs.fontWeight, fontStyle: cs.fontStyle,
+        lineHeight: cs.lineHeight, letterSpacing: cs.letterSpacing,
+        textShadow: cs.textShadow, color: cs.color
+    })) setFixedImportant(spoof, property, value);
+    setFixedImportant(spoof, 'position', 'fixed');
+    setFixedImportant(spoof, 'transform', 'translateX(-50%)');
+    setFixedImportant(spoof, 'z-index', '2147483638');
+    setFixedImportant(spoof, 'pointer-events', 'none');
+    for (const [property, value] of Object.entries({
+        left: `${box.left}px`, top: `${box.top}px`,
+        width: `${box.width}px`, height: `${box.height}px`
+    })) setFixedImportant(strip, property, value);
+    setFixedImportant(strip, 'position', 'fixed');
+    setFixedImportant(strip, 'z-index', '2147483637');
+    setFixedImportant(strip, 'pointer-events', 'none');
 }
+
+CF.ui.syncSpoof = syncSpoof;
+CF.features.cookieSpoof = !!nativeCookies;
 
 /* ============================================================
    WINDOW
@@ -2944,10 +2882,12 @@ function menuCookies() {
 
                 if (bigMode && typeof bigMode.setCookies === 'function') {
                     try {
-                        bigMode.setCookies(raw);
+                        const accepted = bigMode.setCookies(raw);
                         showNews(
                             'COOKIES',
-                            'COOKIE BALANCE UPDATED'
+                            accepted
+                                ? 'COOKIE BALANCE UPDATED'
+                                : 'OUTSIDE COOKIE CLICKER NUMBER RANGE'
                         );
                     } catch (error) {
                         console.warn('[Cookie Forge] Big cookie input rejected:', error);
@@ -5351,7 +5291,7 @@ showNews(
 console.clear();
 
 console.log(
-    '%c🍪 COOKIE FORGE 4.0.0',
+    '%c🍪 COOKIE FORGE 4.1.0',
     `
         font-size:22px;
         font-weight:950;

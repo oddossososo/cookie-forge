@@ -43,6 +43,16 @@ function getCF() {
     return window.CookieForge;
 }
 
+function exactString(value) {
+    const x = getBig().d(value);
+    if (x.c === 0n) return '0';
+    const digits = x.c.toString();
+    const exponent = x.e + BigInt(digits.length - 1);
+    const mantissa = digits.length === 1 ? digits : digits[0] + '.' + digits.slice(1);
+    return (x.s < 0 ? '-' : '') + mantissa + 'e' +
+        (exponent >= 0n ? '+' : '') + exponent.toString();
+}
+
 function readBalance() {
     const CF = getCF();
     const Big = getBig();
@@ -55,7 +65,7 @@ function readBalance() {
         const raw = localStorage.getItem(BALANCE_KEY);
         if (raw) {
             const x = Big.d(raw);
-            CF.bigCookies = x.sci(24);
+            CF.bigCookies = exactString(x);
             return x;
         }
     } catch {}
@@ -73,7 +83,7 @@ function writeBalance(value) {
     const Big = getBig();
     const CF = getCF();
     const x = Big.d(value);
-    const stored = x.sci(24);
+    const stored = exactString(x);
 
     CF.bigCookies = stored;
     CF.features = CF.features || {};
@@ -95,7 +105,7 @@ function readCps() {
         const raw = localStorage.getItem(CPS_KEY);
         if (raw) {
             const x = Big.d(raw);
-            CF.bigCps = x.sci(24);
+            CF.bigCps = exactString(x);
             return x;
         }
     } catch {}
@@ -313,14 +323,14 @@ function start() {
         readBalance().sci(sig);
 
     api.getCookiesExact = () =>
-        readBalance().toString();
+        exactString(readBalance());
 
     // Exact display-rate storage. This does not alter vanilla game simulation.
     api.setCps = value => writeCps(value);
     api.addCps = value => writeCps(readCps().add(value));
     api.getCps = () => readCps();
     api.getCpsText = (sig = 18) => readCps().sci(sig);
-    api.getCpsExact = () => readCps().toString();
+    api.getCpsExact = () => exactString(readCps());
 
     api.syncNative = () => safeNativeSync();
 

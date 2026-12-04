@@ -117,7 +117,7 @@ function writeCps(value) {
     const Big = getBig();
     const CF = getCF();
     const x = Big.d(value);
-    const stored = x.sci(24);
+    const stored = exactString(x);
     CF.bigCps = stored;
     CF.features = CF.features || {};
     CF.features.arbitraryCps = true;

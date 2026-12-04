@@ -5,8 +5,8 @@ Cookie Forge is a browser-side Cookie Clicker control panel with a visual cookie
 ## Load
 Paste the contents of [ForgeLoadMod.js](ForgeLoadMod.js) into the Cookie Clicker console after the game has initialized. The loader loads the stack in order:
 
-1. `Forge.js` — main control panel and counter overlay.
-2. `ForgeBig.js` — BigInt coefficient/exponent decimal engine.
+1. `ForgeBig.js` — BigInt coefficient/exponent decimal engine.
+2. `Forge.js` — main control panel and Big Mode-aware cookie/CPS counter spoofer.
 3. `ForgeBigMod.js` — persistent virtual Big Mode balance and finite native-game bridge.
 4. `ForgeGUI.js` — UI controls; no longer hard-codes spoof position.
 5. `ForgeBigCookies.js` — compatibility facade over the single Big Mode balance.

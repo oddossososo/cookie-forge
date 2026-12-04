@@ -1,38 +1,46 @@
-# Cookie Forge
+# Cookie Forge 4.1.0
 
-**Cookie Forge 4.0.0** — holographic control system for Cookie Clicker.
+Cookie Forge is a browser-side Cookie Clicker control panel with a visual cookie-counter overlay and a virtual arbitrary-magnitude cookie balance.
 
-## Files
+## Load
+Paste the contents of [ForgeLoadMod.js](ForgeLoadMod.js) into the Cookie Clicker console after the game has initialized. The loader loads the stack in order:
 
-- `Forge.js` — main 24-module interface and game controls
-- `ForgeBig.js` — arbitrary-magnitude decimal engine
-- `ForgeBigMod.js` — Big Mode controls
-- `ForgeBigCookies.js` and `ForgeBigBridge.js` — large cookie balance integration
-- `ForgeGUI.js` — title, minimize/restore and UI enhancements
-- `ForgeBeautify.js`, `ForgeMinimizeMod.js`, `ForgeSpoofPositionMod.js` — optional UI modules
-- `ForgeLoadMod.js` — sequential loader for the complete stack
-- `main.js` and `info.txt` — Cookie Clicker mod entry points/metadata
-- `forge_big.py` and `forge_big.rs` — reference/testing implementations
+1. `Forge.js` — main control panel and counter overlay.
+2. `ForgeBig.js` — BigInt coefficient/exponent decimal engine.
+3. `ForgeBigMod.js` — persistent virtual Big Mode balance and finite native-game bridge.
+4. `ForgeGUI.js` — UI controls; no longer hard-codes spoof position.
+5. `ForgeBigCookies.js` — compatibility facade over the single Big Mode balance.
+6. `ForgeBigBridge.js` — connects the main game adapter to Big Mode.
+7. `ForgeSpoofPositionMod.js` — viewport refresh hooks; no extra animation loop.
 
-## Console loader
+## Counter spoof fix
+The bug came from conflicting owners: ForgeGUI forced the spoof to a fixed top position, while another module ran a second animation loop to move it. The Big Cookies module also set the native counter to `display:none`, removing the geometry used for alignment.
 
-Run this in the Cookie Clicker browser console:
+The fix:
+- lets `Forge.js` own positioning using the native counter's viewport rectangle;
+- removes hard-coded desktop/mobile top positions from ForgeGUI;
+- removes the competing positioning RAF;
+- keeps the native counter measurable (hidden with visibility, never display:none);
+- restores the original inline visibility when destroyed;
+- exposes `CookieForge.ui.syncSpoof()` for manual refresh;
+- displays the exact virtual balance from Big Mode, not the Number-clamped native value.
 
+## Forge Big
+ForgeBig stores decimal values using a BigInt coefficient and BigInt exponent. It can format and compare values such as `1e1000000` without converting them to JavaScript Infinity. Exact addition has a safety guard for extreme exponent gaps so it does not allocate an unexpectedly enormous BigInt.
+
+Big Mode stores the exact virtual cookie balance in local storage and sends a finite boundary value to vanilla Cookie Clicker. **Cookie Clicker's internal simulation still uses JavaScript Number**, so very large virtual balances display exactly but the game's own purchases and calculations cannot become fully arbitrary-precision without rewriting the game economy.
+
+Try:
 ```js
-fetch('https://raw.githubusercontent.com/oddossososo/cookie-forge/main/ForgeLoadMod.js')
-  .then(response => {
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    return response.text();
-  })
-  .then(code => (0, eval)(code));
+ForgeBig.d('1e1000').mul('2').sci();
+ForgeBig.d('1e1000000').sci();
+ForgeBig.test();
+ForgeBigMode.getCookiesText();
+CookieForge.ui.syncSpoof();
 ```
 
-The loader fetches the modules from this repository in dependency order.
+## AI integration
+No AI provider keys are embedded in this browser script. A real model integration requires a server-side endpoint that stores credentials securely. Do not place API keys in this public repository or browser console.
 
-## Big numbers
-
-See [FORGE_BIG.md](FORGE_BIG.md) for the Big engine notes and examples.
-
-## Version
-
-Core UI: 4.0.0. The repository's latest archived source is tracked on the `main` branch.
+## Compatibility
+Requires a modern browser with BigInt, fetch, ResizeObserver, and requestAnimationFrame. Cookie Clicker updates may change internal APIs.

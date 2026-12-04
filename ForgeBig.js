@@ -102,15 +102,18 @@
 
         add(other) {
             other = new BigDecimal(other);
-
             if (this.isZero()) return other.clone();
             if (other.isZero()) return this.clone();
 
-            const exponent = this.e < other.e ? this.e : other.e;
-            const a = BigInt(this.s) * this.c * 10n ** (this.e - exponent);
-            const b = BigInt(other.s) * other.c * 10n ** (other.e - exponent);
-            const value = a + b;
+            const gap = this.e > other.e ? this.e - other.e : other.e - this.e;
+            if (gap > 100000n) {
+                throw new RangeError('ForgeBig: exact addition would require an impractically large coefficient.');
+            }
 
+            const exponent = this.e < other.e ? this.e : other.e;
+            const a = BigInt(this.s) * this.c * (10n ** (this.e - exponent));
+            const b = BigInt(other.s) * other.c * (10n ** (other.e - exponent));
+            const value = a + b;
             if (value === 0n) return new BigDecimal(0);
 
             const result = new BigDecimal(0);
@@ -174,25 +177,17 @@
         }
 
         nativeValue() {
-            const exponent = this.e + BigInt(this.c.toString().length - 1);
-
-            if (exponent > 308n) {
-                return this.s < 0 ? -Number.MAX_VALUE : Number.MAX_VALUE;
-            }
-
-            const value =
-                Number(this.s) * Number(this.c) * 10 ** Number(this.e);
-
+            if (this.isZero()) return 0;
+            const value = Number(this.scientific(17));
             return Number.isFinite(value)
                 ? value
-                : this.s < 0
-                    ? -Number.MAX_VALUE
-                    : Number.MAX_VALUE;
+                : this.s < 0 ? -Number.MAX_VALUE : Number.MAX_VALUE;
         }
 
         fitsNative() {
-            const exponent = this.e + BigInt(this.c.toString().length - 1);
-            return exponent <= 308n;
+            if (this.isZero()) return true;
+            const value = Number(this.scientific(17));
+            return Number.isFinite(value) && value !== 0;
         }
 
         toString() {
@@ -225,7 +220,7 @@
     }
 
     const ForgeBig = {
-        version: '6.0.1',
+        version: '6.1.0',
         engine: 'BigInt coefficient + BigInt exponent',
         Decimal: BigDecimal,
         booted: false,
@@ -246,19 +241,17 @@
         compare(a, b) {
             const x = new BigDecimal(a);
             const y = new BigDecimal(b);
-
             if (x.s !== y.s) return x.s > y.s ? 1 : -1;
-
-            const ax = x.e + BigInt(x.c.toString().length - 1);
-            const ay = y.e + BigInt(y.c.toString().length - 1);
-
-            if (ax !== ay) return x.s * (ax > ay ? 1 : -1);
-
-            const exponent = x.e < y.e ? x.e : y.e;
-            const av = x.c * 10n ** (x.e - exponent);
-            const bv = y.c * 10n ** (y.e - exponent);
-
-            return x.s * (av > bv ? 1 : av < bv ? -1 : 0);
+            if (x.isZero() && y.isZero()) return 0;
+            const xd = x.c.toString();
+            const yd = y.c.toString();
+            const xo = x.e + BigInt(xd.length);
+            const yo = y.e + BigInt(yd.length);
+            if (xo !== yo) return x.s * (xo > yo ? 1 : -1);
+            const width = Math.max(xd.length, yd.length);
+            const xv = xd.padEnd(width, '0');
+            const yv = yd.padEnd(width, '0');
+            return x.s * (xv > yv ? 1 : xv < yv ? -1 : 0);
         },
 
         test() {

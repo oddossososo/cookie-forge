@@ -84,18 +84,7 @@ const START = () => {
     background:currentColor;
 }
 
-/* ---------- FORGE COOKIE COUNTER ---------- */
-#CF4_SPOOF {
-    position:fixed !important;
-    top:18px !important;
-    left:50% !important;
-    right:auto !important;
-    bottom:auto !important;
-    transform:translateX(-50%) !important;
-    z-index:2147483645 !important;
-    pointer-events:none !important;
-    margin:0 !important;
-}
+/* Counter geometry is owned by Forge.js syncSpoof(). */
 
 #FORGE_GUI_RESTORE {
     position:fixed;
@@ -126,7 +115,7 @@ const START = () => {
     #CF4_WINDOW { width:96vw !important; height:90vh !important; }
     #CF4_NAV { width:155px !important; }
     .CF4_TITLE { font-size:15px !important; letter-spacing:2px !important; }
-    #CF4_SPOOF { top:10px !important; font-size:12px !important; max-width:94vw; text-align:center; }
+    #CF4_SPOOF { font-size:12px !important; max-width:94vw; text-align:center; }
 }
 `;
     root.appendChild(style);

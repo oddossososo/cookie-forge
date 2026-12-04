@@ -26,6 +26,7 @@
 
 const KEY = 'CookieForgeBigMode';
 const BALANCE_KEY = 'CookieForgeBigBalance';
+const CPS_KEY = 'CookieForgeBigCPS';
 const ROOT_ID = 'CF_BIG_MOD_STYLE';
 
 function getBig() {
@@ -83,6 +84,36 @@ function writeBalance(value) {
         localStorage.setItem(BALANCE_KEY, stored);
     } catch {}
 
+    return x;
+}
+
+function readCps() {
+    const CF = getCF();
+    const Big = getBig();
+    if (CF.bigCps) return Big.d(CF.bigCps);
+    try {
+        const raw = localStorage.getItem(CPS_KEY);
+        if (raw) {
+            const x = Big.d(raw);
+            CF.bigCps = x.sci(24);
+            return x;
+        }
+    } catch {}
+    const native = window.Game?.cookiesPs;
+    return Big.d(Number.isFinite(native) ? String(native) : '0');
+}
+
+function writeCps(value) {
+    const Big = getBig();
+    const CF = getCF();
+    const x = Big.d(value);
+    const stored = x.sci(24);
+    CF.bigCps = stored;
+    CF.features = CF.features || {};
+    CF.features.arbitraryCps = true;
+    try {
+        localStorage.setItem(CPS_KEY, stored);
+    } catch {}
     return x;
 }
 
@@ -283,6 +314,13 @@ function start() {
 
     api.getCookiesExact = () =>
         readBalance().toString();
+
+    // Exact display-rate storage. This does not alter vanilla game simulation.
+    api.setCps = value => writeCps(value);
+    api.addCps = value => writeCps(readCps().add(value));
+    api.getCps = () => readCps();
+    api.getCpsText = (sig = 18) => readCps().sci(sig);
+    api.getCpsExact = () => readCps().toString();
 
     api.syncNative = () => safeNativeSync();
 

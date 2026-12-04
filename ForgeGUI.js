@@ -62,6 +62,20 @@ const START = () => {
     box-shadow:0 0 14px var(--cf-glow,rgba(0,234,255,.42));
 }
 .FGUI_BTN:active { transform:scale(.94); }
+.FGUI_ARCHIVE_BADGE {
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    margin-top:5px;
+    padding:3px 7px;
+    border:1px solid rgba(114,255,203,.42);
+    border-radius:5px;
+    background:rgba(114,255,203,.07);
+    color:#72ffcb;
+    font:800 7px monospace;
+    letter-spacing:1px;
+    line-height:1.3;
+}
 .FGUI_MINI_ICON {
     width:12px;
     height:2px;
@@ -124,8 +138,14 @@ const START = () => {
     const sub = header.querySelector('.CF4_SUB');
     if (sub) sub.textContent = 'HOLOGRAPHIC CONTROL SYSTEM';
 
-    /* Remove any older archived-version badge from previous ForgeGUI builds. */
+    /* ---------- ARCHIVED VERSION INDICATOR ---------- */
     document.querySelectorAll('#FGUI_LATEST_ARCHIVED').forEach(el => el.remove());
+    const archiveBadge = document.createElement('div');
+    archiveBadge.id = 'FGUI_LATEST_ARCHIVED';
+    archiveBadge.className = 'FGUI_ARCHIVE_BADGE';
+    archiveBadge.textContent = 'LATEST VERSION — ARCHIVED · v' +
+        (window.CookieForge?.version || '4.0.0');
+    if (sub?.parentElement) sub.parentElement.appendChild(archiveBadge);
 
     /* ---------- CONTROLS ---------- */
     const controls = document.createElement('div');

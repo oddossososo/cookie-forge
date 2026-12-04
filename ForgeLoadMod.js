@@ -6,15 +6,15 @@
    One-paste loader for the complete Forge stack.
 
    Loads in order:
-   Forge.js -> ForgeBig.js -> ForgeBigMod.js -> ForgeGUI.js
+   ForgeBig.js -> Forge.js -> ForgeBigMod.js -> ForgeGUI.js
    -> ForgeBigCookies.js -> ForgeBigBridge.js
    -> ForgeSpoofPositionMod.js
    ============================================================ */
 
 const BASE = 'https://raw.githubusercontent.com/oddossososo/cookie-forge/main/';
 const files = [
-    'Forge.js',
     'ForgeBig.js',
+    'Forge.js',
     'ForgeBigMod.js',
     'ForgeGUI.js',
     'ForgeBigCookies.js',

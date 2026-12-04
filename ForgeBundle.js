@@ -2627,6 +2627,21 @@ if (nativeCookies) {
     });
     const balanceLine = document.createElement('div');
     balanceLine.id = 'CF4_SPOOF_BALANCE';
+    Object.assign(balanceLine.style, {
+        display: 'block',
+        width: 'min(90vw, 340px)',
+        maxWidth: '90vw',
+        margin: '0 auto',
+        whiteSpace: 'normal',
+        overflowWrap: 'anywhere',
+        textAlign: 'center',
+        lineHeight: '0.92',
+        fontSize: 'clamp(34px, 12vw, 52px)',
+        fontWeight: '900',
+        color: '#fff',
+        WebkitTextStroke: '1.5px #000',
+        textShadow: '2px 3px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 0 4px 5px #000'
+    });
     const nativeCpsLine = nativeCookies.querySelector('#cookiesPerSecond');
     const cpsLine = nativeCpsLine
         ? nativeCpsLine.cloneNode(true)
@@ -2717,9 +2732,14 @@ function syncSpoof() {
         Game.cookiesPs;
     const balanceNode = spoof.querySelector('#CF4_SPOOF_BALANCE');
     const cpsNode = spoof.querySelector('#CF4_SPOOF_CPS');
-    if (balanceNode) balanceNode.textContent = formatHuge(bigBalance);
+    if (balanceNode) balanceNode.textContent = formatHuge(bigBalance) + ' cookies';
     if (cpsNode) {
         cpsNode.textContent = 'per second: ' + formatHuge(bigCps);
+        cpsNode.style.textAlign = 'center';
+        cpsNode.style.color = '#fff';
+        cpsNode.style.fontWeight = '900';
+        cpsNode.style.WebkitTextStroke = '0.8px #000';
+        cpsNode.style.textShadow = '1px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000';
         const nativeCps = nativeCookies.querySelector('#cookiesPerSecond');
         if (nativeCps) {
             const cpsStyle = getComputedStyle(nativeCps);

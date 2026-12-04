@@ -2928,16 +2928,9 @@ function menuCookies() {
             'SET COOKIES',
             () => {
 
-                const value =
-                    Number(
-                        input.value
-                    );
+                const raw = String(input.value || '').trim();
 
-                if (
-                    !Number.isFinite(
-                        value
-                    )
-                ) {
+                if (!raw) {
                     showNews(
                         'COOKIES',
                         'INVALID NUMBER'
@@ -2945,9 +2938,44 @@ function menuCookies() {
                     return;
                 }
 
-                GAME.setCookies(
-                    value
-                );
+                // Prefer ForgeBigMode so values above Number.MAX_VALUE
+                // remain exact instead of being converted to Infinity.
+                const bigMode = window.ForgeBigMode;
+
+                if (bigMode && typeof bigMode.setCookies === 'function') {
+                    try {
+                        bigMode.setCookies(raw);
+                        showNews(
+                            'COOKIES',
+                            'COOKIE BALANCE UPDATED'
+                        );
+                    } catch (error) {
+                        console.warn('[Cookie Forge] Big cookie input rejected:', error);
+                        showNews(
+                            'COOKIES',
+                            'INVALID NUMBER'
+                        );
+                    }
+                    return;
+                }
+
+                const value = Number(raw);
+
+                if (!Number.isFinite(value) || value < 0) {
+                    showNews(
+                        'COOKIES',
+                        'INVALID NUMBER'
+                    );
+                    return;
+                }
+
+                if (!GAME.setCookies(value)) {
+                    showNews(
+                        'COOKIES',
+                        'COOKIE UPDATE FAILED'
+                    );
+                    return;
+                }
 
                 showNews(
                     'COOKIES',

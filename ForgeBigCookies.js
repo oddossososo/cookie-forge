@@ -19,7 +19,7 @@ function current() {
 }
 function apply(value, announce = true) {
     try {
-        const result = Mode.setCookies(Big.d(value).sci(24));
+        const result = Mode.setCookies(Big.d(value));
         CF.ui.syncSpoof?.();
         if (announce) CF.showNews?.('BIG COOKIES', 'SET ' + current().sci(14));
         return !!result;
@@ -30,7 +30,7 @@ function apply(value, announce = true) {
 }
 function add(value) {
     try {
-        const result = Mode.addCookies(Big.d(value).sci(24));
+        const result = Mode.addCookies(Big.d(value));
         CF.ui.syncSpoof?.();
         return !!result;
     } catch (error) {
@@ -65,7 +65,7 @@ window.ForgeBigCookies = {
     set:apply,
     add,
     get:current,
-    exact:() => current().toString(),
+    exact:() => Mode.getCookiesExact(),
     scientific:(sig=18) => current().sci(sig),
     setCps(value) {
         const result = Mode.setCps(value);

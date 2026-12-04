@@ -2353,7 +2353,11 @@ function syncSpoof() {
     }
     const top = textRect?.height ? textRect.top : box.top;
     const left = box.left + box.width / 2;
-    spoof.textContent = formatHuge(Game.cookies);
+    const bigBalance =
+        window.ForgeBigMode?.getCookies?.() ??
+        window.ForgeBigCookies?.get?.() ??
+        Game.cookies;
+    spoof.textContent = formatHuge(bigBalance);
     spoof.style.visibility = 'visible';
     strip.style.visibility = 'visible';
     for (const [property, value] of Object.entries({

@@ -2294,6 +2294,15 @@ if (nativeCookies) {
         whiteSpace: 'nowrap', transform: 'translateX(-50%)', color: '#fff',
         textAlign: 'center', margin: '0', padding: '0', maxWidth: '90vw'
     });
+    const balanceLine = document.createElement('div');
+    balanceLine.id = 'CF4_SPOOF_BALANCE';
+    const nativeCpsLine = nativeCookies.querySelector('#cookiesPerSecond');
+    const cpsLine = nativeCpsLine
+        ? nativeCpsLine.cloneNode(true)
+        : document.createElement('div');
+    cpsLine.id = 'CF4_SPOOF_CPS';
+    cpsLine.style.display = 'block';
+    spoof.append(balanceLine, cpsLine);
     strip = document.createElement('div');
     strip.id = 'CF4_STRIP';
     Object.assign(strip.style, {
@@ -2315,7 +2324,21 @@ if (nativeCookies) {
 
 function formatHuge(value) {
     try {
-        if (window.ForgeBig) return window.ForgeBig.format(value, 6);
+        const Big = window.ForgeBig;
+        if (Big) {
+            const x = value instanceof Big.Decimal ? value : Big.d(value);
+            if (x.fitsNative() && typeof window.Beautify === 'function') {
+                return window.Beautify(x.nativeValue());
+            }
+            const digits = x.c.toString();
+            if (digits === '0') return '0';
+            const exponent = x.e + BigInt(digits.length - 1);
+            const mantissa = digits.length === 1
+                ? digits
+                : digits[0] + '.' + digits.slice(1);
+            return (x.s < 0 ? '-' : '') + mantissa + 'e' +
+                (exponent >= 0n ? '+' : '') + exponent.toString();
+        }
     } catch (error) {
         console.warn('[Cookie Forge] ForgeBig formatter fallback:', error);
     }
@@ -2357,7 +2380,32 @@ function syncSpoof() {
         window.ForgeBigMode?.getCookies?.() ??
         window.ForgeBigCookies?.get?.() ??
         Game.cookies;
-    spoof.textContent = formatHuge(bigBalance);
+    const bigCps =
+        window.ForgeBigMode?.getCps?.() ??
+        window.ForgeBigCookies?.getCps?.() ??
+        Game.cookiesPs;
+    const balanceNode = spoof.querySelector('#CF4_SPOOF_BALANCE');
+    const cpsNode = spoof.querySelector('#CF4_SPOOF_CPS');
+    if (balanceNode) balanceNode.textContent = formatHuge(bigBalance);
+    if (cpsNode) {
+        cpsNode.textContent = 'per second: ' + formatHuge(bigCps);
+        const nativeCps = nativeCookies.querySelector('#cookiesPerSecond');
+        if (nativeCps) {
+            const cpsStyle = getComputedStyle(nativeCps);
+            for (const property of [
+                'fontFamily', 'fontSize', 'fontWeight', 'fontStyle',
+                'lineHeight', 'letterSpacing', 'textAlign', 'color',
+                'textShadow', 'marginTop', 'width', 'height'
+            ]) cpsNode.style[property] = cpsStyle[property];
+        } else {
+            Object.assign(cpsNode.style, {
+                font: '14px Georgia, serif',
+                lineHeight: '14px',
+                textAlign: 'center',
+                marginTop: '2px'
+            });
+        }
+    }
     spoof.style.visibility = 'visible';
     strip.style.visibility = 'visible';
     for (const [property, value] of Object.entries({

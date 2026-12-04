@@ -67,6 +67,18 @@ window.ForgeBigCookies = {
     get:current,
     exact:() => current().toString(),
     scientific:(sig=18) => current().sci(sig),
+    setCps(value) {
+        const result = Mode.setCps(value);
+        CF.ui.syncSpoof?.();
+        return result;
+    },
+    addCps(value) {
+        const result = Mode.addCps(value);
+        CF.ui.syncSpoof?.();
+        return result;
+    },
+    getCps:() => Mode.getCps(),
+    getCpsExact:() => Mode.getCpsExact(),
     native:() => Game.cookies,
     test:() => Big.test(),
     hideNativeCounter() {

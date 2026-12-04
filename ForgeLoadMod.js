@@ -2,84 +2,58 @@
 'use strict';
 
 /* ============================================================
-   FORGE-GUI — MOD LOAD
-   One-paste loader for the complete Forge stack.
-
-   Loads in order:
-   ForgeBig.js -> Forge.js -> ForgeBigMod.js -> ForgeGUI.js
-   -> ForgeBigCookies.js -> ForgeBigBridge.js
-   -> ForgeSpoofPositionMod.js
+   COOKIE FORGE — SINGLE-FILE LOADER
+   Downloads one combined bundle instead of seven separate files.
    ============================================================ */
 
-const BASE = 'https://raw.githubusercontent.com/oddossososo/cookie-forge/main/';
-const files = [
-    'ForgeBig.js',
-    'Forge.js',
-    'ForgeBigMod.js',
-    'ForgeGUI.js',
-    'ForgeBigCookies.js',
-    'ForgeBigBridge.js',
-    'ForgeSpoofPositionMod.js'
-];
-
-const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-async function loadScript(name) {
-    const url = BASE + name + '?v=' + Date.now();
-    console.log('[Forge-GUI] Loading:', name);
-
-    const response = await fetch(url, { cache: 'no-store' });
-    if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
-
-    const code = await response.text();
-    if (!code.trim()) throw new Error(`${name}: empty response`);
-
-    try {
-        new Function(code);
-    } catch (error) {
-        throw new Error(`${name}: syntax error — ${error.message}`);
-    }
-
-    const script = document.createElement('script');
-    script.textContent = code + `\n//# sourceURL=${url}`;
-    (document.head || document.documentElement).appendChild(script);
-    script.remove();
-    await sleep(100);
-
-    console.log('[Forge-GUI] Loaded:', name, `(${code.length} chars)`);
-}
+const URL = 'https://raw.githubusercontent.com/oddossososo/cookie-forge/main/ForgeBundle.js';
 
 (async () => {
     try {
-        for (const file of files) await loadScript(file);
+        console.log('[Cookie Forge] Downloading single-file bundle...');
 
-        if (!window.CookieForge) {
-            throw new Error('CookieForge was not created by Forge.js.');
+        const response = await fetch(URL + '?v=' + Date.now(), {
+            cache: 'no-store'
+        });
+        if (!response.ok) {
+            throw new Error('ForgeBundle.js: HTTP ' + response.status);
         }
 
-        window.ForgeModLoad = {
-            ready: true,
-            files: [...files],
-            version: window.CookieForge.version,
-            big: !!window.ForgeBig,
+        const code = await response.text();
+        if (!code.trim()) throw new Error('ForgeBundle.js is empty');
+
+        // Validate syntax before executing anything.
+        new Function(code);
+
+        const script = document.createElement('script');
+        script.textContent = code + '\n//# sourceURL=' + URL;
+        (document.head || document.documentElement).appendChild(script);
+        script.remove();
+
+        const status = {
+            forge: !!window.CookieForge,
+            bigEngine: !!window.ForgeBig,
             bigMode: !!window.ForgeBigMode,
             bigCookies: !!window.ForgeBigCookies,
-            bigBridge: !!window.CookieForge.game?.__forgeBigBridgeInstalled,
+            bigBridge: !!window.CookieForge?.game?.__forgeBigBridgeInstalled,
             gui: !!document.querySelector('#FGUI_MINIMIZE'),
             spoofPosition: !!window.CookieForgeSpoofPosition
         };
 
-        console.log('[Forge-GUI] COMPLETE');
-        console.log('[Forge-GUI] Big engine:', !!window.ForgeBig);
-        console.log('[Forge-GUI] Big mode:', !!window.ForgeBigMode);
-        console.log('[Forge-GUI] Big cookies:', !!window.ForgeBigCookies);
-        console.log('[Forge-GUI] Big bridge:', !!window.CookieForge.game?.__forgeBigBridgeInstalled);
-        console.log('[Forge-GUI] Spoofer position:', !!window.CookieForgeSpoofPosition);
-        console.log('[Forge-GUI] Minimize: M | Big Mode: F8');
-        console.log('[Forge-GUI] Set Cookies accepts arbitrary-magnitude scientific values.');
+        window.ForgeModLoad = {
+            ready: Object.values(status).every(Boolean),
+            status
+        };
+
+        console.table(status);
+        console.log(
+            window.ForgeModLoad.ready
+                ? '[Cookie Forge] FULLY LOADED from one bundle!'
+                : '[Cookie Forge] Loaded with missing components. Check status.'
+        );
     } catch (error) {
-        console.error('[Forge-GUI] LOAD FAILED:', error);
         window.ForgeModLoad = { ready: false, error: String(error) };
+        console.error('[Cookie Forge] LOAD FAILED:', error);
     }
 })();
 })();

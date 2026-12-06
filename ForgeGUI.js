@@ -84,8 +84,6 @@ const START = () => {
     background:currentColor;
 }
 
-/* Counter geometry is owned by Forge.js syncSpoof(). */
-
 #FORGE_GUI_RESTORE {
     position:fixed;
     right:18px;
@@ -115,7 +113,6 @@ const START = () => {
     #CF4_WINDOW { width:96vw !important; height:90vh !important; }
     #CF4_NAV { width:155px !important; }
     .CF4_TITLE { font-size:15px !important; letter-spacing:2px !important; }
-    #CF4_SPOOF { font-size:12px !important; max-width:94vw; text-align:center; }
 }
 `;
     root.appendChild(style);

@@ -20,7 +20,6 @@ function current() {
 function apply(value, announce = true) {
     try {
         const result = Mode.setCookies(Big.d(value));
-        CF.ui.syncSpoof?.();
         if (announce) CF.showNews?.('BIG COOKIES', 'SET ' + current().sci(14));
         return !!result;
     } catch (error) {
@@ -31,7 +30,6 @@ function apply(value, announce = true) {
 function add(value) {
     try {
         const result = Mode.addCookies(Big.d(value));
-        CF.ui.syncSpoof?.();
         return !!result;
     } catch (error) {
         console.error('[Forge Big Cookies]', error);
@@ -69,12 +67,10 @@ window.ForgeBigCookies = {
     scientific:(sig=18) => current().sci(sig),
     setCps(value) {
         const result = Mode.setCps(value);
-        CF.ui.syncSpoof?.();
         return result;
     },
     addCps(value) {
         const result = Mode.addCps(value);
-        CF.ui.syncSpoof?.();
         return result;
     },
     getCps:() => Mode.getCps(),
@@ -87,7 +83,6 @@ window.ForgeBigCookies = {
             el.style.setProperty('visibility','hidden','important');
             el.style.pointerEvents = 'none';
         }
-        CF.ui.syncSpoof?.();
     },
     limit:'Exact virtual balance is stored by ForgeBigMode; Cookie Clicker simulation uses a finite Number boundary.'
 };
@@ -96,6 +91,5 @@ CF.features = CF.features || {};
 CF.features.bigCookies = true;
 CF.features.exactScientificInput = true;
 patchShopping();
-CF.ui.syncSpoof?.();
 console.info('[Forge Big Cookies] READY 3.0 — shared Big Mode balance; no duplicate render loop.');
 })();

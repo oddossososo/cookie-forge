@@ -37,7 +37,6 @@ const URL = 'https://raw.githubusercontent.com/oddossososo/cookie-forge/main/For
             bigCookies: !!window.ForgeBigCookies,
             bigBridge: !!window.CookieForge?.game?.__forgeBigBridgeInstalled,
             gui: !!document.querySelector('#FGUI_MINIMIZE'),
-            spoofPosition: !!window.CookieForgeSpoofPosition
         };
 
         window.ForgeModLoad = {

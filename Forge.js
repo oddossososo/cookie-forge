@@ -16,8 +16,7 @@ try {
     '#CF4_ROOT',
     '#CF4_STYLE',
     '#CF4_MINI',
-    '#CF4_SPOOF',
-    '#CF4_STRIP'
+
 ].forEach(sel => {
     document.querySelectorAll(sel).forEach(el => el.remove());
 });
@@ -67,8 +66,7 @@ CF.destroy = () => {
         '#CF4_ROOT',
         '#CF4_STYLE',
         '#CF4_MINI',
-        '#CF4_SPOOF',
-        '#CF4_STRIP'
+
     ].forEach(sel => {
         document.querySelectorAll(sel).forEach(
             el => el.remove()
@@ -2157,188 +2155,6 @@ GAME.status =
     });
 
 /* ============================================================
-   SPOOF
-   ============================================================ */
-
-const nativeCookies =
-    document.getElementById(
-        'cookies'
-    );
-
-let spoof = null;
-let strip = null;
-let nativeVisibilityBefore = null;
-
-if (nativeCookies) {
-    nativeVisibilityBefore = {
-        value: nativeCookies.style.getPropertyValue('visibility'),
-        priority: nativeCookies.style.getPropertyPriority('visibility')
-    };
-    spoof = document.createElement('div');
-    spoof.id = 'CF4_SPOOF';
-    Object.assign(spoof.style, {
-        position: 'fixed', zIndex: '2147483638', pointerEvents: 'none',
-        whiteSpace: 'nowrap', transform: 'translateX(-50%)', color: '#fff',
-        textAlign: 'center', margin: '0', padding: '0', maxWidth: '90vw'
-    });
-    const balanceLine = document.createElement('div');
-    balanceLine.id = 'CF4_SPOOF_BALANCE';
-    Object.assign(balanceLine.style, {
-        display: 'block',
-        width: 'min(90vw, 340px)',
-        maxWidth: '90vw',
-        margin: '0 auto',
-        whiteSpace: 'normal',
-        overflowWrap: 'anywhere',
-        textAlign: 'center',
-        lineHeight: '0.92',
-        fontSize: 'clamp(34px, 12vw, 52px)',
-        fontWeight: '900',
-        color: '#fff',
-        WebkitTextStroke: '1.5px #000',
-        textShadow: '2px 3px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 0 4px 5px #000'
-    });
-    const nativeCpsLine = nativeCookies.querySelector('#cookiesPerSecond');
-    const cpsLine = nativeCpsLine
-        ? nativeCpsLine.cloneNode(true)
-        : document.createElement('div');
-    cpsLine.id = 'CF4_SPOOF_CPS';
-    cpsLine.style.display = 'block';
-    spoof.append(balanceLine, cpsLine);
-    strip = document.createElement('div');
-    strip.id = 'CF4_STRIP';
-    Object.assign(strip.style, {
-        position: 'fixed', zIndex: '2147483637', pointerEvents: 'none',
-        background: 'rgba(0,0,0,.4)', margin: '0', padding: '0'
-    });
-    document.body.append(strip, spoof);
-    nativeCookies.style.setProperty('visibility', 'hidden', 'important');
-    addCleanup(() => {
-        if (nativeVisibilityBefore.value) {
-            nativeCookies.style.setProperty('visibility', nativeVisibilityBefore.value, nativeVisibilityBefore.priority);
-        } else {
-            nativeCookies.style.removeProperty('visibility');
-        }
-        spoof?.remove();
-        strip?.remove();
-    });
-}
-
-function formatHuge(value) {
-    try {
-        const Big = window.ForgeBig;
-        if (Big) {
-            const x = value instanceof Big.Decimal ? value : Big.d(value);
-            if (x.fitsNative() && typeof window.Beautify === 'function') {
-                return window.Beautify(x.nativeValue());
-            }
-            const digits = x.c.toString();
-            if (digits === '0') return '0';
-            const exponent = x.e + BigInt(digits.length - 1);
-            const mantissa = digits.length === 1
-                ? digits
-                : digits[0] + '.' + digits.slice(1);
-            return (x.s < 0 ? '-' : '') + mantissa + 'e' +
-                (exponent >= 0n ? '+' : '') + exponent.toString();
-        }
-    } catch (error) {
-        console.warn('[Cookie Forge] ForgeBig formatter fallback:', error);
-    }
-    const number = typeof value === 'number' ? value : Number(value);
-    if (!Number.isFinite(number)) return number < 0 ? '-∞' : '∞';
-    if (Math.abs(number) < 1e6) return Math.floor(number).toLocaleString();
-    return number.toExponential(4);
-}
-
-function setFixedImportant(element, property, value) {
-    element.style.setProperty(property, String(value), 'important');
-}
-
-function syncSpoof() {
-    if (!nativeCookies || !spoof || !strip || !nativeCookies.isConnected) return;
-    const box = nativeCookies.getBoundingClientRect();
-    if (!box.width || !box.height) {
-        spoof.style.visibility = 'hidden';
-        strip.style.visibility = 'hidden';
-        return;
-    }
-    const cs = getComputedStyle(nativeCookies);
-    const walker = document.createTreeWalker(nativeCookies, NodeFilter.SHOW_TEXT);
-    let textRect = null;
-    let node;
-    while ((node = walker.nextNode())) {
-        if (!node.textContent.trim()) continue;
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        const rect = range.getBoundingClientRect();
-        if (rect.width || rect.height) {
-            textRect = rect;
-            break;
-        }
-    }
-    const top = textRect?.height ? textRect.top : box.top;
-    const left = box.left + box.width / 2;
-    const bigBalance =
-        window.ForgeBigMode?.getCookies?.() ??
-        window.ForgeBigCookies?.get?.() ??
-        Game.cookies;
-    const bigCps =
-        window.ForgeBigMode?.getCps?.() ??
-        window.ForgeBigCookies?.getCps?.() ??
-        Game.cookiesPs;
-    const balanceNode = spoof.querySelector('#CF4_SPOOF_BALANCE');
-    const cpsNode = spoof.querySelector('#CF4_SPOOF_CPS');
-    if (balanceNode) balanceNode.textContent = formatHuge(bigBalance) + ' cookies';
-    if (cpsNode) {
-        cpsNode.textContent = 'per second: ' + formatHuge(bigCps);
-        cpsNode.style.textAlign = 'center';
-        cpsNode.style.color = '#fff';
-        cpsNode.style.fontWeight = '900';
-        cpsNode.style.WebkitTextStroke = '0.8px #000';
-        cpsNode.style.textShadow = '1px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000';
-        const nativeCps = nativeCookies.querySelector('#cookiesPerSecond');
-        if (nativeCps) {
-            const cpsStyle = getComputedStyle(nativeCps);
-            for (const property of [
-                'fontFamily', 'fontSize', 'fontWeight', 'fontStyle',
-                'lineHeight', 'letterSpacing', 'textAlign', 'color',
-                'textShadow', 'marginTop', 'width', 'height'
-            ]) cpsNode.style[property] = cpsStyle[property];
-        } else {
-            Object.assign(cpsNode.style, {
-                font: '14px Georgia, serif',
-                lineHeight: '14px',
-                textAlign: 'center',
-                marginTop: '2px'
-            });
-        }
-    }
-    spoof.style.visibility = 'visible';
-    strip.style.visibility = 'visible';
-    for (const [property, value] of Object.entries({
-        left: `${left}px`, top: `${top}px`,
-        fontFamily: cs.fontFamily, fontSize: cs.fontSize,
-        fontWeight: cs.fontWeight, fontStyle: cs.fontStyle,
-        lineHeight: cs.lineHeight, letterSpacing: cs.letterSpacing,
-        textShadow: cs.textShadow, color: cs.color
-    })) setFixedImportant(spoof, property, value);
-    setFixedImportant(spoof, 'position', 'fixed');
-    setFixedImportant(spoof, 'transform', 'translateX(-50%)');
-    setFixedImportant(spoof, 'z-index', '2147483638');
-    setFixedImportant(spoof, 'pointer-events', 'none');
-    for (const [property, value] of Object.entries({
-        left: `${box.left}px`, top: `${box.top}px`,
-        width: `${box.width}px`, height: `${box.height}px`
-    })) setFixedImportant(strip, property, value);
-    setFixedImportant(strip, 'position', 'fixed');
-    setFixedImportant(strip, 'z-index', '2147483637');
-    setFixedImportant(strip, 'pointer-events', 'none');
-}
-
-CF.ui.syncSpoof = syncSpoof;
-CF.features.cookieSpoof = !!nativeCookies;
-
-/* ============================================================
    WINDOW
    ============================================================ */
 
@@ -2940,11 +2756,9 @@ function menuCookies() {
 
     area.appendChild(
         card(
-            'VISIBLE SPOOF',
-            nativeCookies
-                ? 'ACTIVE'
-                : 'UNAVAILABLE',
-            'The Forge layer follows the native cookie-counter geometry.'
+            'NATIVE COUNTER',
+            'ACTIVE',
+            'Cookie Forge now leaves Cookie Clicker’s original cookie counter untouched.'
         )
     );
 }
@@ -5037,8 +4851,6 @@ function frame() {
             ctx.fill();
         }
     }
-
-    syncSpoof();
 }
 
 raf =

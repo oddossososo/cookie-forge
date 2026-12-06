@@ -1662,65 +1662,29 @@ style.textContent = `
 }
 
 #CF4_BOOT {
-    position:fixed;
-    inset:0;
-
-    z-index:2147483010;
-
-    display:flex;
-
-    align-items:center;
-    justify-content:center;
-
-    flex-direction:column;
-
-    background:#000;
-
-    color:
-        var(--cf-accent);
-
-    pointer-events:auto;
+    position:fixed; inset:0; z-index:2147483010; display:flex; align-items:center; justify-content:center;
+    flex-direction:column; overflow:hidden;
+    background:radial-gradient(ellipse at 50% 42%,rgba(0,234,255,.13),transparent 42%),radial-gradient(ellipse at 80% 80%,rgba(255,0,200,.10),transparent 38%),#020611;
+    color:var(--cf-accent); pointer-events:auto; opacity:1; transition:opacity .45s ease;
 }
-
-#CF4_BOOT_TEXT {
-    font-size:
-        clamp(14px,3vw,28px);
-
-    letter-spacing:4px;
-
-    text-align:center;
-
-    text-shadow:
-        0 0 20px
-        var(--cf-accent);
-}
-
-#CF4_BOOT_BAR {
-    width:min(430px,72vw);
-
-    height:3px;
-
-    margin-top:20px;
-
-    background:
-        color-mix(
-            in srgb,
-            var(--cf-accent) 15%,
-            transparent
-        );
-}
-
-#CF4_BOOT_FILL {
-    width:0;
-    height:100%;
-
-    background:
-        var(--cf-accent);
-
-    box-shadow:
-        0 0 15px
-        var(--cf-accent);
-}
+#CF4_BOOT::before { content:""; position:absolute; inset:-50%; background-image:linear-gradient(rgba(0,234,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(0,234,255,.07) 1px,transparent 1px); background-size:42px 42px; transform:perspective(500px) rotateX(62deg); transform-origin:center bottom; animation:CF4_BOOT_GRID 10s linear infinite; }
+@keyframes CF4_BOOT_GRID { to { background-position:0 42px,42px 0; } }
+#CF4_BOOT_PANEL { position:relative; z-index:1; width:min(560px,88vw); padding:clamp(22px,5vw,42px); text-align:center; border:1px solid rgba(0,234,255,.28); border-radius:22px; background:rgba(4,12,26,.82); backdrop-filter:blur(18px); box-shadow:0 25px 100px rgba(0,0,0,.55),0 0 45px rgba(0,234,255,.12); animation:CF4_BOOT_IN .55s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes CF4_BOOT_IN { from { opacity:0; transform:translateY(16px) scale(.97); } to { opacity:1; transform:none; } }
+#CF4_BOOT_MARK { width:64px; height:64px; display:grid; place-items:center; margin:0 auto 18px; border:1px solid var(--cf-accent); border-radius:20px; font-size:30px; box-shadow:0 0 28px var(--cf-glow),inset 0 0 20px rgba(0,234,255,.12); animation:CF4_BOOT_PULSE 2.4s ease-in-out infinite; }
+@keyframes CF4_BOOT_PULSE { 50% { transform:translateY(-4px) rotate(4deg); box-shadow:0 0 42px var(--cf-glow); } }
+#CF4_BOOT_TITLE { color:#fff; font:950 clamp(21px,4vw,32px) monospace; letter-spacing:clamp(2px,.7vw,6px); text-shadow:0 0 18px var(--cf-accent); }
+#CF4_BOOT_TAGLINE { margin:10px 0 22px; color:#8da7b5; font:10px/1.7 monospace; letter-spacing:2px; }
+#CF4_BOOT_TEXT { min-height:18px; color:#d5faff; font:10px monospace; letter-spacing:1.5px; text-align:center; text-shadow:0 0 12px var(--cf-accent); }
+#CF4_BOOT_META { display:flex; justify-content:space-between; gap:12px; margin-top:13px; color:#718b99; font:8px monospace; letter-spacing:1px; }
+#CF4_BOOT_BAR { width:100%; height:7px; margin-top:12px; overflow:hidden; border:1px solid rgba(0,234,255,.18); border-radius:99px; background:rgba(0,234,255,.08); }
+#CF4_BOOT_FILL { width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--cf-accent),var(--cf-accent2)); box-shadow:0 0 18px var(--cf-accent); transition:width .28s cubic-bezier(.2,.8,.2,1); }
+#CF4_BOOT_PERCENT { color:var(--cf-accent); font-weight:900; }
+#CF4_BOOT_START { min-height:42px; margin-top:10px; padding:0 22px; border:1px solid var(--cf-accent); border-radius:10px; background:rgba(0,234,255,.1); color:#fff; cursor:pointer; font:900 10px monospace; letter-spacing:2px; box-shadow:0 0 20px rgba(0,234,255,.12); transition:transform .16s,background .16s,box-shadow .16s; }
+#CF4_BOOT_START:hover { transform:translateY(-2px); background:rgba(0,234,255,.2); box-shadow:0 0 28px var(--cf-glow); }
+#CF4_BOOT_START:active { transform:scale(.97); }
+#CF4_BOOT_HINT { margin-top:15px; color:#607986; font:8px monospace; letter-spacing:1px; }
+@media(prefers-reduced-motion:reduce) { #CF4_BOOT::before,#CF4_BOOT_MARK,#CF4_BOOT_PANEL { animation:none !important; } #CF4_BOOT_FILL { transition:none !important; } }
 
 @media(max-width:700px) {
 
@@ -4972,132 +4936,87 @@ Object.entries(
    BOOT SCREEN
    ============================================================ */
 
-const boot =
-    document.createElement(
-        'div'
-    );
-
-boot.id =
-    'CF4_BOOT';
-
+const boot = document.createElement('div');
+boot.id = 'CF4_BOOT';
 boot.innerHTML = `
-
-    <div id="CF4_BOOT_TEXT">
-        INITIALIZING COOKIE FORGE...
-    </div>
-
-    <div id="CF4_BOOT_BAR">
-        <div id="CF4_BOOT_FILL"></div>
-    </div>
+    <section id="CF4_BOOT_PANEL" aria-live="polite">
+        <div id="CF4_BOOT_MARK">🍪</div>
+        <div id="CF4_BOOT_TITLE">COOKIE FORGE</div>
+        <div id="CF4_BOOT_TAGLINE">YOUR COOKIE CLICKER CONTROL CENTRE<br>HOLOGRAPHIC INTERFACE · READY TO LAUNCH</div>
+        <div id="CF4_BOOT_TEXT">WELCOME, FORGE OPERATOR.</div>
+        <div id="CF4_BOOT_BAR"><div id="CF4_BOOT_FILL"></div></div>
+        <div id="CF4_BOOT_META"><span id="CF4_BOOT_STAGE">INTRO SEQUENCE</span><span id="CF4_BOOT_PERCENT">0%</span></div>
+        <button id="CF4_BOOT_START" type="button">ENTER COOKIE FORGE</button>
+        <div id="CF4_BOOT_HINT">YOUR THEME, SETTINGS AND WINDOW POSITION ARE SAVED ON THIS DEVICE</div>
+    </section>
 `;
+root.appendChild(boot);
 
-root.appendChild(
-    boot
-);
-
-const bootText =
-    boot.querySelector(
-        '#CF4_BOOT_TEXT'
-    );
-
-const bootFill =
-    boot.querySelector(
-        '#CF4_BOOT_FILL'
-    );
-
+const bootText = boot.querySelector('#CF4_BOOT_TEXT');
+const bootFill = boot.querySelector('#CF4_BOOT_FILL');
+const bootStage = boot.querySelector('#CF4_BOOT_STAGE');
+const bootPercent = boot.querySelector('#CF4_BOOT_PERCENT');
+const bootStart = boot.querySelector('#CF4_BOOT_START');
 const bootMessages = [
-    'INITIALIZING COOKIE FORGE...',
-    'LOADING GAME ADAPTER...',
-    'MATERIALIZING HOLOGRAPHIC CORE...',
-    'STARTING PARTICLES...',
-    'STARTING AUDIO...',
-    'LOADING 24 MODULES...',
-    'TEAM FORGE ONLINE...',
-    'SYSTEM ONLINE • FORGE READY'
+    ['CHECKING GAME CONNECTION', 'GAME ADAPTER'],
+    ['RESTORING YOUR SAVED SETTINGS', 'PREFERENCES'],
+    ['PREPARING HOLOGRAPHIC DISPLAY', 'INTERFACE'],
+    ['STARTING VISUAL EFFECTS', 'VISUAL SYSTEMS'],
+    ['CONNECTING COOKIE CLICKER MODULES', 'MODULES'],
+    ['FINALIZING CONTROL PANEL', 'FINAL CHECK']
 ];
-
+let bootTimer = null;
+let bootTimeouts = [];
 let bootIndex = 0;
 
-const bootTimer =
-    setInterval(
-        () => {
-
-            if (destroyed) {
-
-                clearInterval(
-                    bootTimer
-                );
-
-                return;
-            }
-
-            const progress =
-                Math.min(
-                    100,
-                    (
-                        bootIndex + 1
-                    ) /
-                    bootMessages.length *
-                    100
-                );
-
-            bootFill.style.width =
-                `${progress}%`;
-
-            bootText.textContent =
-                bootMessages[
-                    bootIndex
-                ];
-
-            beep(
-                280 +
-                bootIndex * 85,
-                .035
-            );
-
-            bootIndex++;
-
-            if (
-                bootIndex >=
-                bootMessages.length
-            ) {
-
-                clearInterval(
-                    bootTimer
-                );
-
-                setTimeout(
-                    () => {
-
-                        if (destroyed)
-                            return;
-
-                        boot.style.transition =
-                            'opacity .5s';
-
-                        boot.style.opacity =
-                            '0';
-
-                        setTimeout(
-                            () =>
-                                boot.remove(),
-                            520
-                        );
-
-                    },
-                    180
-                );
-            }
-
-        },
-        145
-    );
-
-addCleanup(() =>
-    clearInterval(
-        bootTimer
-    )
-);
+function finishBoot() {
+    if (destroyed) return;
+    boot.style.opacity = '0';
+    const removeTimer = setTimeout(() => boot.remove(), 470);
+    bootTimeouts.push(removeTimer);
+}
+function startBoot() {
+    if (destroyed || boot.dataset.started === '1') return;
+    boot.dataset.started = '1';
+    bootStart.disabled = true;
+    bootStart.textContent = 'STARTING...';
+    bootStart.style.opacity = '.65';
+    try { localStorage.setItem('CookieForgeIntroSeen', '1'); } catch {}
+    bootText.textContent = 'WAKING UP COOKIE FORGE...';
+    bootStage.textContent = 'STARTUP';
+    const runStep = () => {
+        if (destroyed) return;
+        if (bootIndex >= bootMessages.length) {
+            bootFill.style.width = '100%';
+            bootPercent.textContent = '100%';
+            bootStage.textContent = 'ONLINE';
+            bootText.textContent = 'SYSTEM ONLINE · HAVE FUN!';
+            if (state.audio) beep(880, .07);
+            const doneTimer = setTimeout(finishBoot, 420);
+            bootTimeouts.push(doneTimer);
+            return;
+        }
+        const [message,stage] = bootMessages[bootIndex];
+        const progress = Math.round((bootIndex + 1) / bootMessages.length * 100);
+        bootText.textContent = message;
+        bootStage.textContent = stage;
+        bootFill.style.width = progress + '%';
+        bootPercent.textContent = progress + '%';
+        if (state.audio) beep(320 + bootIndex * 90, .035);
+        bootIndex++;
+        bootTimer = setTimeout(runStep, 260);
+    };
+    bootTimer = setTimeout(runStep, 180);
+}
+bootStart.addEventListener('click', startBoot);
+addCleanup(() => {
+    if (bootTimer) clearTimeout(bootTimer);
+    bootTimeouts.forEach(clearTimeout);
+    boot.remove();
+});
+let introSeen = false;
+try { introSeen = localStorage.getItem('CookieForgeIntroSeen') === '1'; } catch {}
+if (introSeen) startBoot();
 
 /* ============================================================
    MASTER RAF
@@ -5278,6 +5197,28 @@ header.addEventListener(
     up
 );
 
+const saveWindowPosition = () => {
+    if (dragging) return;
+    const rect = windowEl.getBoundingClientRect();
+    const position = { left: Math.round(rect.left), top: Math.round(rect.top) };
+    try { localStorage.setItem('CookieForgeWindowPosition', JSON.stringify(position)); } catch {}
+};
+header.addEventListener('pointerup', saveWindowPosition);
+header.addEventListener('pointercancel', up);
+
+try {
+    const savedPosition = JSON.parse(localStorage.getItem('CookieForgeWindowPosition') || 'null');
+    if (savedPosition && Number.isFinite(savedPosition.left) && Number.isFinite(savedPosition.top)) {
+        const rect = windowEl.getBoundingClientRect();
+        const left = Math.max(8, Math.min(window.innerWidth - rect.width - 8, savedPosition.left));
+        const top = Math.max(8, Math.min(window.innerHeight - rect.height - 8, savedPosition.top));
+        windowEl.style.left = left + 'px';
+        windowEl.style.top = top + 'px';
+        windowEl.style.transform = 'none';
+    }
+} catch {}
+
+
 addCleanup(() => {
 
     header.removeEventListener(
@@ -5294,6 +5235,8 @@ addCleanup(() => {
         'pointerup',
         up
     );
+    header.removeEventListener('pointerup', saveWindowPosition);
+    header.removeEventListener('pointercancel', up);
 });
 
 /* ============================================================

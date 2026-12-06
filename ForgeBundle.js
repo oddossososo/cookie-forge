@@ -2129,22 +2129,13 @@ CF.features.news = {
 const GAME = CF.game;
 
 function refreshGame() {
-
-    try {
-        Game.CalculateGains?.();
-    } catch {}
-
-    try {
-        Game.RefreshStore?.();
-    } catch {}
-
-    try {
-        Game.UpdateMenu?.();
-    } catch {}
-
-    try {
-        Game.storeDisplayAmount?.();
-    } catch {}
+    // Refresh the game's own calculations and visible store/menu state.
+    try { Game.CalculateGains?.(); } catch {}
+    try { Game.RebuildStore?.(); } catch {}
+    try { Game.RebuildUpgrades?.(); } catch {}
+    try { Game.RefreshStore?.(); } catch {}
+    try { Game.UpdateMenu?.(); } catch {}
+    try { Game.storeDisplayAmount?.(); } catch {}
 }
 
 function findBuilding(name) {
@@ -2222,35 +2213,18 @@ GAME.addCookies =
 
 GAME.setBuilding =
     (name, amount) => {
-
-        const building =
-            findBuilding(name);
-
-        const value =
-            Math.floor(
-                Number(amount)
-            );
-
-        if (
-            !building ||
-            !Number.isFinite(value) ||
-            value < 0
-        ) {
-            return false;
-        }
-
+        const building = findBuilding(name);
+        const value = Math.floor(Number(amount));
+        if (!building || !Number.isSafeInteger(value) || value < 0) return false;
         try {
-
-            building.amount =
-                value;
-
+            building.amount = value;
+            // Keep the lifetime-purchased counter coherent with the new owned amount.
+            building.bought = Math.max(Number(building.bought) || 0, value);
             building.refresh?.();
-
             refreshGame();
-
-            return true;
-
-        } catch {
+            return building.amount === value;
+        } catch (error) {
+            console.warn('[Cookie Forge] Set building failed:', error);
             return false;
         }
     };
@@ -2264,166 +2238,83 @@ GAME.setYou =
 
 GAME.buy =
     (name, count = 1) => {
-
-        const building =
-            findBuilding(name);
-
-        if (!building)
-            return false;
-
-        const total =
-            Math.max(
-                0,
-                Math.floor(
-                    Number(count)
-                )
-            );
-
+        const building = findBuilding(name);
+        const total = Math.max(0, Math.min(10000, Math.floor(Number(count))));
+        if (!building || !Number.isFinite(total) || typeof building.buy !== 'function') return 0;
         let bought = 0;
-
-        for (
-            let i = 0;
-            i < total;
-            i++
-        ) {
-
-            try {
-
-                if (
-                    typeof building.buy !==
-                    'function'
-                ) {
-                    break;
-                }
-
-                building.buy();
-                bought++;
-
-            } catch {
+        for (let i = 0; i < total; i++) {
+            const before = Number(building.amount) || 0;
+            try { building.buy(); } catch (error) {
+                console.warn('[Cookie Forge] Building purchase failed:', error);
                 break;
             }
+            if ((Number(building.amount) || 0) <= before) break;
+            bought++;
         }
-
         refreshGame();
-
         return bought;
     };
 
 GAME.maxBuilding =
     name => {
-
-        const building =
-            findBuilding(name);
-
-        if (!building)
-            return 0;
-
+        const building = findBuilding(name);
+        if (!building || typeof building.buy !== 'function') return 0;
         let bought = 0;
         let safety = 10000;
-
         while (safety-- > 0) {
-
             let price;
-
             try {
-
-                price =
-                    typeof building.getPrice ===
-                    'function'
-                        ? building.getPrice()
-                        : building.price;
-
-            } catch {
-                break;
-            }
-
-            if (
-                !Number.isFinite(price) ||
-                price > Game.cookies
-            ) {
-                break;
-            }
-
-            if (
-                typeof building.buy !==
-                'function'
-            ) {
-                break;
-            }
-
-            try {
-
-                building.buy();
-                bought++;
-
-            } catch {
-                break;
-            }
+                price = typeof building.getPrice === 'function' ? building.getPrice() : building.price;
+            } catch { break; }
+            if (!Number.isFinite(price) || price < 0 || price > Game.cookies) break;
+            const before = Number(building.amount) || 0;
+            try { building.buy(); } catch { break; }
+            if ((Number(building.amount) || 0) <= before) break;
+            bought++;
         }
-
         refreshGame();
-
         return bought;
     };
 
 GAME.unlockUpgrades =
     () => {
-
         let count = 0;
-
-        for (
-            const upgrade
-            of Game.UpgradesById || []
-        ) {
-
-            if (!upgrade)
-                continue;
-
+        for (const upgrade of Game.UpgradesById || []) {
+            if (!upgrade) continue;
+            const wasUnlocked = !!upgrade.unlocked;
             try {
-
-                upgrade.unlocked = 1;
-                upgrade.unlock?.();
-                count++;
-
-            } catch {}
+                if (typeof Game.Unlock === 'function') Game.Unlock(upgrade.name);
+                else {
+                    upgrade.unlocked = 1;
+                    upgrade.unlock?.();
+                }
+                if (upgrade.unlocked) count++;
+            } catch (error) {
+                console.warn('[Cookie Forge] Upgrade unlock failed:', upgrade.name, error);
+            }
         }
-
         refreshGame();
-
         return count;
     };
 
 GAME.buyUpgrades =
     () => {
-
         let count = 0;
-
-        for (
-            const upgrade
-            of Game.UpgradesById || []
-        ) {
-
-            if (!upgrade)
-                continue;
-
+        for (const upgrade of Game.UpgradesById || []) {
+            if (!upgrade || upgrade.bought) continue;
             try {
-
-                upgrade.unlocked = 1;
-
-                if (
-                    !upgrade.bought
-                ) {
-                    upgrade.earn?.();
-                    upgrade.buy?.();
+                // Cookie Clicker's earn() is the supported free grant path for upgrades.
+                if (typeof upgrade.earn === 'function') upgrade.earn();
+                else if (typeof upgrade.buy === 'function') {
+                    upgrade.unlocked = 1;
+                    upgrade.buy();
                 }
-
-                count++;
-
-            } catch {}
+                if (upgrade.bought) count++;
+            } catch (error) {
+                console.warn('[Cookie Forge] Upgrade grant failed:', upgrade.name, error);
+            }
         }
-
         refreshGame();
-
         return count;
     };
 
@@ -2465,21 +2356,25 @@ GAME.unlockAchievements =
 
 GAME.spawnGoldenCookie =
     () => {
-
         try {
-
-            if (
-                Game.goldenCookie &&
-                typeof
-                Game.goldenCookie.spawn ===
-                'function'
-            ) {
-                Game.goldenCookie.spawn();
-
+            // Current game builds expose golden shimmer constructors.
+            if (Game.shimmerTypes?.golden) {
+                new Game.shimmerTypes.golden('click');
                 return true;
             }
-        } catch {}
-
+            // Older builds expose the generic shimmer constructor.
+            if (typeof Game.shimmer === 'function') {
+                new Game.shimmer('golden');
+                return true;
+            }
+            // Compatibility fallback for older mod APIs.
+            if (typeof Game.goldenCookie?.spawn === 'function') {
+                Game.goldenCookie.spawn();
+                return true;
+            }
+        } catch (error) {
+            console.warn('[Cookie Forge] Golden cookie spawn failed:', error);
+        }
         return false;
     };
 
@@ -2529,33 +2424,25 @@ GAME.setLumps =
 
 GAME.clearWrinklers =
     () => {
-
-        let count = 0;
-
         try {
-
-            for (
-                const wrinkler
-                of Game.wrinklers || []
-            ) {
-
-                if (!wrinkler)
-                    continue;
-
-                try {
-                    wrinkler.hp = 0;
-                } catch {}
-
-                try {
-                    wrinkler.die?.();
-                } catch {}
-
+            if (typeof Game.CollectWrinklers === 'function') {
+                const before = (Game.wrinklers || []).filter(w => w && w.phase > 0).length;
+                Game.CollectWrinklers();
+                refreshGame();
+                return before;
+            }
+            let count = 0;
+            for (const wrinkler of Game.wrinklers || []) {
+                if (!wrinkler || wrinkler.phase <= 0) continue;
+                wrinkler.hp = 0;
                 count++;
             }
-
-        } catch {}
-
-        return count;
+            refreshGame();
+            return count;
+        } catch (error) {
+            console.warn('[Cookie Forge] Wrinkler collection failed:', error);
+            return 0;
+        }
     };
 
 GAME.win =

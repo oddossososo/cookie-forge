@@ -5935,7 +5935,6 @@ const START = () => {
     background:currentColor;
 }
 
-/* Counter geometry is owned by Forge.js syncSpoof(). */
 
 #FORGE_GUI_RESTORE {
     position:fixed;
@@ -5966,7 +5965,6 @@ const START = () => {
     #CF4_WINDOW { width:96vw !important; height:90vh !important; }
     #CF4_NAV { width:155px !important; }
     .CF4_TITLE { font-size:15px !important; letter-spacing:2px !important; }
-    #CF4_SPOOF { font-size:12px !important; max-width:94vw; text-align:center; }
 }
 `;
     root.appendChild(style);
@@ -6253,49 +6251,6 @@ if (!install()) {
         if (install() || ++tries >= 200) clearInterval(timer);
     }, 50);
 }
-})();
-
-;
-/* ===== ForgeSpoofPositionMod.js ===== */
-(() => {
-'use strict';
-
-/* Cookie Forge spoof-position companion.
- * Positioning is owned by Forge.js; this module only requests a refresh
- * on viewport changes. It intentionally creates no animation loop.
- */
-const CF = window.CookieForge;
-if (!CF?.ui?.syncSpoof) {
-    console.warn('[Cookie Forge] Load Forge.js before the spoof-position companion.');
-    return;
-}
-const refresh = () => CF.ui.syncSpoof();
-const events = ['resize','scroll','orientationchange'];
-for (const event of events) window.addEventListener(event, refresh, {passive:true});
-window.visualViewport?.addEventListener('resize', refresh, {passive:true});
-window.visualViewport?.addEventListener('scroll', refresh, {passive:true});
-
-const observer = new ResizeObserver(refresh);
-const nativeCounter = document.getElementById('cookies');
-if (nativeCounter) observer.observe(nativeCounter);
-
-CF.cleanup?.push(() => {
-    for (const event of events) window.removeEventListener(event, refresh);
-    window.visualViewport?.removeEventListener('resize', refresh);
-    window.visualViewport?.removeEventListener('scroll', refresh);
-    observer.disconnect();
-});
-window.CookieForgeSpoofPosition = {
-    position: refresh,
-    stop() {
-        for (const event of events) window.removeEventListener(event, refresh);
-        window.visualViewport?.removeEventListener('resize', refresh);
-        window.visualViewport?.removeEventListener('scroll', refresh);
-        observer.disconnect();
-    }
-};
-refresh();
-console.info('[Cookie Forge] Spoof positioning delegated to the master renderer.');
 })();
 
 

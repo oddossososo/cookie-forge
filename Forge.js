@@ -3727,6 +3727,10 @@ const TOUR_STEPS = [
     [
         'SETTINGS',
         'Theme, performance, audio, fullscreen, minimize and reset controls.'
+    ],
+    [
+        'QUICK CONTROLS',
+        'Press M to minimize or restore Forge-GUI. Press Escape to close the tour. Select any navigation tab to jump straight to that tool.'
     ]
 ];
 
